@@ -1,4 +1,4 @@
-const CACHE_NAME = 'los-bionicos-v47';
+const CACHE_NAME = 'carniceria-v1';
 
 const ARCHIVOS_ESTATICOS = [
   './',
@@ -12,6 +12,19 @@ const ARCHIVOS_ESTATICOS = [
   './js/app.js',
   './js/inicio.js',
   './js/productos.js',
+  './js/catalogo-inicial.js',
+  './img/productos/chorizo.jpg',
+  './img/productos/chuleta.jpg',
+  './img/productos/costilla.jpg',
+  './img/productos/higado.jpg',
+  './img/productos/huevos.jpg',
+  './img/productos/longaniza.jpg',
+  './img/productos/molida.jpg',
+  './img/productos/muslo.jpg',
+  './img/productos/pechuga.jpg',
+  './img/productos/pollo-entero.jpg',
+  './img/productos/res.jpg',
+  './img/productos/tocino.jpg',
   './js/impresora-ble.js',
   './js/aviso-respaldo.js',
   './js/venta.js',

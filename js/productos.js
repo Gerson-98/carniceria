@@ -428,5 +428,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return div.innerHTML;
   }
 
+  await CatalogoInicial.asegurar();
   await cargarProductos();
 });

@@ -1047,7 +1047,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       : '';
 
     reciboContenidoEl.innerHTML = `
-      <h3 class="recibo-titulo">Frutería Los Biónicos</h3>
+      <h3 class="recibo-titulo">Carnicería</h3>
       ${venta.direccionNegocio ? `<p class="recibo-meta">${escaparHtml(venta.direccionNegocio)}</p>` : ''}
       ${venta.telefonoNegocio ? `<p class="recibo-meta">Tel: ${escaparHtml(venta.telefonoNegocio)}</p>` : ''}
       <p class="recibo-meta">${fechaTexto}</p>
@@ -1113,7 +1113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Frutería Los Biónicos', ancho / 2, y);
+    ctx.fillText('Carnicería', ancho / 2, y);
     y += 30;
 
     ctx.font = '13px sans-serif';
@@ -1301,7 +1301,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (navigator.canShare && navigator.canShare({ files: [archivo] }) && navigator.share) {
         try {
-          await navigator.share({ files: [archivo], title: 'Recibo Los Biónicos' });
+          await navigator.share({ files: [archivo], title: 'Recibo' });
           return;
         } catch (err) {
           // el usuario canceló o falló; caemos al método alternativo
@@ -1331,6 +1331,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  await CatalogoInicial.asegurar();
   await cargarProductos();
   await cargarClientes();
   await cargarBancos();

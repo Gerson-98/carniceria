@@ -125,7 +125,7 @@ const ImpresoraBLE = (() => {
     alinear(1);
     negrita(true);
     grande(true);
-    fila('Fruteria Los Bionicos');
+    fila('Carniceria');
     grande(false);
     negrita(false);
     if (venta.direccionNegocio) envolver(venta.direccionNegocio).forEach(fila);

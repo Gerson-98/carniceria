@@ -1,13 +1,13 @@
 {
-  "name": "Los Biónicos - Control de Ventas",
-  "short_name": "Los Biónicos",
-  "description": "Control de ventas offline para Frutería Los Biónicos",
+  "name": "Carnicería - Control de Ventas",
+  "short_name": "Carnicería",
+  "description": "Control de ventas offline para Carnicería",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#fff8e1",
-  "theme_color": "#f5a623",
+  "background_color": "#fbf1ee",
+  "theme_color": "#b3261e",
   "icons": [
     {
       "src": "icons/icon-192.png",

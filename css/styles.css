@@ -1,17 +1,17 @@
 :root {
-  --color-primario: #f5a623;       /* naranja Los Biónicos, suavizado */
-  --color-primario-oscuro: #d98c0f;
-  --color-acento: #8bc34a;          /* verde claro del logo */
-  --color-acento-oscuro: #6fa332;
-  --color-fondo: #fffaf0;           /* crema cálido, no blanco frío */
+  --color-primario: #b3261e;       /* naranja Carnicería, suavizado */
+  --color-primario-oscuro: #8c1c13;
+  --color-acento: #6d3b2e;          /* verde claro del logo */
+  --color-acento-oscuro: #52291f;
+  --color-fondo: #fbf1ee;           /* crema cálido, no blanco frío */
   --color-superficie: #ffffff;
-  --color-texto: #2b2416;
-  --color-texto-suave: #7a715f;
-  --color-borde: #f0e4c8;
+  --color-texto: #2a1714;
+  --color-texto-suave: #7d6560;
+  --color-borde: #ecd3cc;
   --color-error: #d64545;
   --color-error-fondo: #fdeceb;
   --radio: 16px;
-  --sombra: 0 4px 14px rgba(180, 130, 20, 0.10);
+  --sombra: 0 4px 14px rgba(140, 28, 19, 0.12);
 }
 
 * {
@@ -903,7 +903,7 @@ button, input, select {
 }
 
 .insignia-estado--activo {
-  background: #e6f4d9;
+  background: #f3e1db;
   color: var(--color-acento-oscuro);
 }
 
@@ -1253,8 +1253,8 @@ button, input, select {
 }
 
 .boton-reimprimir-recibo {
-  background: var(--color-primario-fondo, #fdecd2);
-  color: var(--color-primario, #c97a1a);
+  background: var(--color-primario-fondo, #fbdcd7);
+  color: var(--color-primario, #a3231a);
   border: none;
   border-radius: var(--radio);
   padding: 6px 10px;
@@ -1480,7 +1480,7 @@ button, input, select {
 .inicio-boton--clientes { background: #9b6bd9; }
 .inicio-boton--reportes { background: #d96b9b; }
 .inicio-boton--respaldo { background: #5cb8b2; }
-.inicio-boton--usuarios { background: #7a715f; }
+.inicio-boton--usuarios { background: #7d6560; }
 
 /* ---------- Filtro de periodo específico (Reportes) ---------- */
 
@@ -1587,7 +1587,7 @@ button, input, select {
 }
 
 .chip-tipo-movimiento--activo {
-  border-color: var(--color-primario, #f5a623);
+  border-color: var(--color-primario, #b3261e);
   background: rgba(245, 166, 35, 0.12);
 }
 
@@ -2013,7 +2013,7 @@ button, input, select {
 }
 
 .domicilio-cliente-info {
-  background: #e6f4d9;
+  background: #f3e1db;
   color: var(--color-acento-oscuro);
   border-radius: 10px;
   padding: 10px 14px;
@@ -2024,7 +2024,7 @@ button, input, select {
 /* ---------- Total de ventas y nota de diferencia (Caja) ---------- */
 
 .caja-resumen-item--total-ventas {
-  background: #fff4e0;
+  background: #fdeceb;
   border: 1.5px solid var(--color-primario);
   border-radius: var(--radio);
   padding: 16px 18px;

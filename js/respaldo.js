@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         json = JSON.parse(texto);
       } catch (err) {
-        mostrarMensaje(mensajeImportar, 'Este archivo no parece un respaldo válido de Los Biónicos (JSON inválido).', true);
+        mostrarMensaje(mensajeImportar, 'Este archivo no parece un respaldo válido (JSON inválido).', true);
         return;
       }
 
@@ -177,7 +177,7 @@ async function exportarRespaldo() {
   for (const store of ORDEN_STORES) conteos[store] = datos[store].length;
 
   const respaldo = {
-    app: 'Los Biónicos',
+    app: 'Carnicería',
     version: 1,
     fechaExportacion: Date.now(),
     conteos,
@@ -190,7 +190,7 @@ async function exportarRespaldo() {
 
   const enlace = document.createElement('a');
   enlace.href = url;
-  enlace.download = `respaldo-los-bionicos-${nombreFechaHoy()}.json`;
+  enlace.download = `respaldo-carniceria-${nombreFechaHoy()}.json`;
   document.body.appendChild(enlace);
   enlace.click();
   document.body.removeChild(enlace);
@@ -213,7 +213,7 @@ function nombreFechaHoy() {
  * explicando el problema, o null si el respaldo es válido.
  */
 function validarRespaldo(json) {
-  const noValido = 'Este archivo no parece un respaldo válido de Los Biónicos.';
+  const noValido = 'Este archivo no parece un respaldo válido.';
   if (!json || typeof json !== 'object' || Array.isArray(json)) return noValido;
   if (!json.datos || typeof json.datos !== 'object') return noValido;
 
