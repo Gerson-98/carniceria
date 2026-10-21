@@ -1,6 +1,6 @@
 # Créditos de fotos
 
-Fotos de Wikimedia Commons (miniaturas de 400 px).
+Fotos de Wikimedia Commons (miniaturas de 900 px).
 
 - **pollo-entero.jpg** — Whole raw chicken - Japan Dec 22 2019.jpeg — Nesnad — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Whole_raw_chicken_-_Japan_Dec_22_2019.jpeg
 - **pechuga.jpg** — Raw chicken slices.jpg — kakyusei — CC0 — https://commons.wikimedia.org/wiki/File:Raw_chicken_slices.jpg
