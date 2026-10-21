@@ -370,7 +370,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       tarjeta.innerHTML = `
         ${fotoHtml}
         <span class="tarjeta-venta-producto__nombre">${escaparHtml(producto.nombre)}</span>
-        <span class="tarjeta-venta-producto__precio">${formatearMoneda(producto.precio)}</span>
+        <span class="tarjeta-venta-producto__precio">${formatearMoneda(producto.precio)}${producto.tipoVenta === 'peso' ? ' / lb' : ''}</span>
       `;
       tarjeta.addEventListener('click', () => agregarAlCarrito(producto));
       grillaEl.appendChild(tarjeta);
@@ -380,10 +380,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---------- Carrito ----------
 
   function agregarAlCarrito(producto) {
+    // Los productos por peso piden primero el peso de la pesa.
+    if (producto.tipoVenta === 'peso') {
+      abrirModalPeso(producto);
+      return;
+    }
     // Solo se suma a la línea "normal" (sin extra ni nota) del producto:
     // las líneas con extra son unidades distintas y no se mezclan.
     const linea = carrito.find(
-      (l) => l.productoId === producto.id && !(l.extra > 0) && !l.nota
+      (l) => l.productoId === producto.id && !l.esPeso && !(l.extra > 0) && !l.nota
     );
     if (linea) {
       linea.cantidad += 1;
@@ -393,6 +398,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         productoId: producto.id,
         nombre: producto.nombre,
         precio: producto.precio,
+        costo: producto.costo || 0,
         cantidad: 1,
         extra: 0,
         nota: '',
@@ -400,6 +406,98 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     renderizarCarrito();
   }
+
+  // ---------- Productos por peso ----------
+  const fondoPesoEl = document.getElementById('fondo-peso');
+  const pesoTituloEl = document.getElementById('peso-titulo');
+  const pesoPrecioLbEl = document.getElementById('peso-precio-lb');
+  const pesoValorEl = document.getElementById('peso-valor');
+  const pesoPreviewEl = document.getElementById('peso-total-preview');
+  const pesoErrorEl = document.getElementById('peso-error');
+  // Producto que se está pesando, o línea del carrito cuyo peso se corrige.
+  let pesoProducto = null;
+  let pesoLineaId = null;
+
+  // Redondeo a centavos para que lo cobrado coincida con lo mostrado.
+  function redondear2(n) {
+    return Math.round((n + Number.EPSILON) * 100) / 100;
+  }
+
+  function subtotalLinea(l) {
+    return redondear2((l.precio + (l.extra || 0)) * l.cantidad);
+  }
+
+  function gananciaLinea(l) {
+    return redondear2(subtotalLinea(l) - (l.costo || 0) * l.cantidad);
+  }
+
+  function textoCantidad(l) {
+    return l.esPeso ? `${l.cantidad.toFixed(2)} lb` : String(l.cantidad);
+  }
+
+  function actualizarPreviewPeso() {
+    const peso = parseFloat(pesoValorEl.value);
+    const precio = pesoProducto ? pesoProducto.precio : 0;
+    pesoPreviewEl.textContent = formatearMoneda(isNaN(peso) || peso <= 0 ? 0 : redondear2(peso * precio));
+  }
+  pesoValorEl.addEventListener('input', actualizarPreviewPeso);
+
+  function abrirModalPeso(producto, linea = null) {
+    pesoProducto = producto;
+    pesoLineaId = linea ? linea.lineaId : null;
+    pesoTituloEl.textContent = producto.nombre;
+    pesoPrecioLbEl.textContent = `${formatearMoneda(producto.precio)} por libra`;
+    pesoValorEl.value = linea ? linea.cantidad : '';
+    pesoErrorEl.classList.remove('visible');
+    actualizarPreviewPeso();
+    fondoPesoEl.classList.remove('oculto');
+    pesoValorEl.focus();
+  }
+
+  function cerrarModalPeso() {
+    fondoPesoEl.classList.add('oculto');
+    pesoProducto = null;
+    pesoLineaId = null;
+  }
+
+  function guardarPeso() {
+    const peso = parseFloat(pesoValorEl.value);
+    if (isNaN(peso) || peso <= 0) {
+      pesoErrorEl.textContent = 'Escribe el peso que marca la pesa.';
+      pesoErrorEl.classList.add('visible');
+      return;
+    }
+    const pesoFinal = redondear2(peso);
+    if (pesoLineaId != null) {
+      const linea = carrito.find((l) => l.lineaId === pesoLineaId);
+      if (linea) linea.cantidad = pesoFinal;
+    } else {
+      // Cada pesada es una línea propia (un pollo = una línea).
+      carrito.push({
+        lineaId: siguienteLineaId++,
+        productoId: pesoProducto.id,
+        nombre: pesoProducto.nombre,
+        precio: pesoProducto.precio,
+        costo: pesoProducto.costo || 0,
+        cantidad: pesoFinal,
+        esPeso: true,
+        extra: 0,
+        nota: '',
+      });
+    }
+    cerrarModalPeso();
+    renderizarCarrito();
+  }
+
+  document.getElementById('boton-guardar-peso').addEventListener('click', guardarPeso);
+  document.getElementById('boton-cancelar-peso').addEventListener('click', cerrarModalPeso);
+  document.getElementById('boton-cerrar-peso-x').addEventListener('click', cerrarModalPeso);
+  pesoValorEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      guardarPeso();
+    }
+  });
 
   // ---------- Modal de extra/nota por línea ----------
   const fondoExtraLineaEl = document.getElementById('fondo-extra-linea');
@@ -448,9 +546,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   function fusionarLineasNormales() {
     const resultado = [];
     carrito.forEach((linea) => {
-      const esNormal = !(linea.extra > 0) && !linea.nota;
+      const esNormal = !linea.esPeso && !(linea.extra > 0) && !linea.nota;
       const destino = esNormal
-        ? resultado.find((l) => l.productoId === linea.productoId && !(l.extra > 0) && !l.nota)
+        ? resultado.find((l) => l.productoId === linea.productoId && !l.esPeso && !(l.extra > 0) && !l.nota)
         : null;
       if (destino) destino.cantidad += linea.cantidad;
       else resultado.push(linea);
@@ -514,7 +612,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function calcularSubtotalProductos() {
-    return carrito.reduce((acc, l) => acc + (l.precio + (l.extra || 0)) * l.cantidad, 0);
+    return redondear2(carrito.reduce((acc, l) => acc + subtotalLinea(l), 0));
   }
 
   function calcularTotal() {
@@ -532,7 +630,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       carrito.forEach((linea) => {
         const extra = linea.extra || 0;
-        const subtotal = (linea.precio + extra) * linea.cantidad;
+        const subtotal = subtotalLinea(linea);
         const extraHtml = extra > 0
           ? `<span class="carrito-linea__extra">+ ${formatearMoneda(extra)} extra</span>`
           : '';
@@ -544,32 +642,36 @@ document.addEventListener('DOMContentLoaded', async () => {
         fila.innerHTML = `
           <div class="carrito-linea__info">
             <span class="carrito-linea__nombre">${escaparHtml(linea.nombre)}</span>
-            <span class="carrito-linea__precio">${formatearMoneda(linea.precio)} c/u</span>
+            <span class="carrito-linea__precio">${formatearMoneda(linea.precio)}${linea.esPeso ? ' / lb' : ' c/u'}</span>
             ${extraHtml}
             ${notaHtml}
           </div>
           <div class="carrito-linea__stepper">
-            <button type="button" class="boton-stepper" data-accion="restar">−</button>
-            <span class="carrito-linea__cantidad">${linea.cantidad}</span>
-            <button type="button" class="boton-stepper" data-accion="sumar">+</button>
-            <button type="button" class="boton-icono carrito-linea__extra-boton" title="Cargo extra / nota">✏️</button>
+            ${linea.esPeso ? '' : '<button type="button" class="boton-stepper" data-accion="restar">−</button>'}
+            <span class="carrito-linea__cantidad">${textoCantidad(linea)}</span>
+            ${linea.esPeso ? '' : '<button type="button" class="boton-stepper" data-accion="sumar">+</button>'}
+            <button type="button" class="boton-icono carrito-linea__extra-boton" title="${linea.esPeso ? 'Corregir peso' : 'Cargo extra / nota'}">✏️</button>
           </div>
           <span class="carrito-linea__subtotal">${formatearMoneda(subtotal)}</span>
           <button type="button" class="boton-icono boton-icono--eliminar carrito-linea__eliminar" title="Eliminar">🗑️</button>
         `;
 
-        fila.querySelector('[data-accion="restar"]').addEventListener('click', () =>
-          cambiarCantidad(linea.lineaId, -1)
-        );
-        fila.querySelector('[data-accion="sumar"]').addEventListener('click', () =>
-          cambiarCantidad(linea.lineaId, 1)
-        );
+        if (!linea.esPeso) {
+          fila.querySelector('[data-accion="restar"]').addEventListener('click', () =>
+            cambiarCantidad(linea.lineaId, -1)
+          );
+          fila.querySelector('[data-accion="sumar"]').addEventListener('click', () =>
+            cambiarCantidad(linea.lineaId, 1)
+          );
+        }
         fila.querySelector('.carrito-linea__eliminar').addEventListener('click', () =>
           eliminarLinea(linea.lineaId)
         );
-        fila.querySelector('.carrito-linea__extra-boton').addEventListener('click', () =>
-          abrirModalExtra(linea)
-        );
+        fila.querySelector('.carrito-linea__extra-boton').addEventListener('click', async () => {
+          if (!linea.esPeso) return abrirModalExtra(linea);
+          const producto = await DB.obtenerPorId(DB.STORES.PRODUCTOS, linea.productoId);
+          abrirModalPeso(producto || { id: linea.productoId, nombre: linea.nombre, precio: linea.precio }, linea);
+        });
 
         carritoListaEl.appendChild(fila);
       });
@@ -830,6 +932,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         usuarioId: vendedor.id,
         metodoPago,
         total,
+        ganancia: redondear2(carrito.reduce((acc, l) => acc + gananciaLinea(l), 0)),
         cajaId: cajaActiva.id,
         ...datosPagoParaGuardar(),
         esDomicilio,
@@ -851,10 +954,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           productoId: linea.productoId,
           nombreProducto: linea.nombre,
           precioUnitario: linea.precio,
+          costoUnitario: linea.costo || 0,
           cantidad: linea.cantidad,
+          esPeso: !!linea.esPeso,
           extra,
           nota: linea.nota || '',
-          subtotal: (linea.precio + extra) * linea.cantidad,
+          subtotal: subtotalLinea(linea),
+          ganancia: gananciaLinea(linea),
         });
       }
 
@@ -906,7 +1012,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let filasHtml = '';
     venta.lineas.forEach((linea) => {
       const extra = linea.extra || 0;
-      const subtotal = (linea.precio + extra) * linea.cantidad;
+      const subtotal = subtotalLinea(linea);
       const nombreConExtra = extra > 0
         ? `${escaparHtml(linea.nombre)} (+${formatearMoneda(extra)} extra c/u)`
         : escaparHtml(linea.nombre);
@@ -915,7 +1021,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         : '';
       filasHtml += `
         <div class="recibo-linea">
-          <span>${linea.cantidad} × ${nombreConExtra}</span>
+          <span>${textoCantidad(linea)} × ${nombreConExtra}</span>
           <span>${formatearMoneda(subtotal)}</span>
         </div>
         ${notaHtml}
@@ -1045,11 +1151,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.font = '13px sans-serif';
     venta.lineas.forEach((linea) => {
       const extra = linea.extra || 0;
-      const subtotal = (linea.precio + extra) * linea.cantidad;
+      const subtotal = subtotalLinea(linea);
       const precioTexto = extra > 0
         ? `${formatearMoneda(linea.precio)} +${formatearMoneda(extra)} extra`
         : formatearMoneda(linea.precio);
-      const textoIzq = `${linea.cantidad} x ${linea.nombre} (${precioTexto})`;
+      const textoIzq = `${textoCantidad(linea)} x ${linea.nombre} (${precioTexto}${linea.esPeso ? '/lb' : ''})`;
       const textoDer = formatearMoneda(subtotal);
       ctx.textAlign = 'left';
       ctx.font = '13px sans-serif';

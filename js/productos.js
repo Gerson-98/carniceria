@@ -25,6 +25,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const campoId = document.getElementById('producto-id');
   const campoNombre = document.getElementById('producto-nombre');
   const campoPrecio = document.getElementById('producto-precio');
+  const campoTipoVenta = document.getElementById('producto-tipo-venta');
+  const campoCosto = document.getElementById('producto-costo');
+  const etiquetaPrecio = document.getElementById('etiqueta-producto-precio');
+  const etiquetaCosto = document.getElementById('etiqueta-producto-costo');
   const campoCategoria = document.getElementById('producto-categoria');
   const campoCategoriaSelect = document.getElementById('producto-categoria-select');
   const botonNuevaCategoria = document.getElementById('boton-nueva-categoria');
@@ -62,6 +66,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!busqueda) return productos;
     return productos.filter((p) => normalizarTexto(p.nombre).includes(busqueda));
   }
+
+  // Los productos por peso se cobran por libra; el resto, por unidad.
+  function actualizarEtiquetasTipoVenta() {
+    const porPeso = campoTipoVenta.value === 'peso';
+    etiquetaPrecio.textContent = porPeso ? 'Precio por libra (Q)' : 'Precio por unidad (Q)';
+    etiquetaCosto.textContent = porPeso ? 'Costo por libra (Q)' : 'Costo por unidad (Q)';
+  }
+  campoTipoVenta.addEventListener('change', actualizarEtiquetasTipoVenta);
 
   document.getElementById('boton-nuevo-producto').addEventListener('click', () => {
     abrirModal();
@@ -157,6 +169,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const nombre = campoNombre.value.trim();
     const precio = parseFloat(campoPrecio.value);
     const categoria = campoCategoria.value.trim();
+    const tipoVenta = campoTipoVenta.value === 'unidad' ? 'unidad' : 'peso';
+    const costo = campoCosto.value === '' ? 0 : parseFloat(campoCosto.value);
 
     if (!nombre) {
       mostrarErrorProducto('El nombre es obligatorio.');
@@ -165,6 +179,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (isNaN(precio) || precio < 0) {
       mostrarErrorProducto('El precio debe ser un número válido.');
+      return;
+    }
+
+    if (isNaN(costo) || costo < 0) {
+      mostrarErrorProducto('El costo debe ser un número válido.');
       return;
     }
 
@@ -179,6 +198,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const producto = await DB.obtenerPorId(DB.STORES.PRODUCTOS, idExistente);
         producto.nombre = nombre;
         producto.precio = precio;
+        producto.tipoVenta = tipoVenta;
+        producto.costo = costo;
         producto.categoria = categoria || '';
         delete producto.imagenBlob;
         if (blobFotoSeleccionada) {
@@ -189,6 +210,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const nuevoProducto = {
           nombre,
           precio,
+          tipoVenta,
+          costo,
           categoria: categoria || '',
           activo: true,
           creadoEn: Date.now(),
@@ -225,6 +248,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       campoId.value = producto.id;
       campoNombre.value = producto.nombre;
       campoPrecio.value = producto.precio;
+      // Productos viejos sin tipoVenta se tratan como por unidad.
+      campoTipoVenta.value = producto.tipoVenta === 'peso' ? 'peso' : 'unidad';
+      campoCosto.value = producto.costo || '';
 
       if (producto.imagenBlob) {
         blobFotoSeleccionada = producto.imagenBlob;
@@ -233,7 +259,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     } else {
       tituloModal.textContent = 'Nuevo producto';
       campoId.value = '';
+      campoTipoVenta.value = 'peso';
     }
+    actualizarEtiquetasTipoVenta();
 
     fondoModal.classList.remove('oculto');
     campoNombre.focus();
@@ -377,7 +405,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div class="tarjeta-producto__info">
           <p class="tarjeta-producto__nombre">${escaparHtml(producto.nombre)}</p>
           ${producto.categoria ? `<span class="tarjeta-producto__categoria">${escaparHtml(producto.categoria)}</span>` : ''}
-          <span class="tarjeta-producto__precio">${formatearPrecio(producto.precio)}</span>
+          <span class="tarjeta-producto__precio">${formatearPrecio(producto.precio)}${producto.tipoVenta === 'peso' ? ' / lb' : ''}</span>
         </div>
         <div class="tarjeta-producto__acciones">
           <button class="boton-icono boton-editar" title="Editar">✏️</button>

@@ -217,6 +217,25 @@
     </div>
   </div>
 
+  <!-- Peso en la pesa (productos que se venden por libra) -->
+  <div class="fondo-modal oculto" id="fondo-peso">
+    <div class="tarjeta-modal tarjeta-extra-linea">
+      <button type="button" class="boton-cerrar-modal-x" id="boton-cerrar-peso-x">✕</button>
+      <h3 id="peso-titulo">Peso</h3>
+      <p class="venta-cliente-telefono" id="peso-precio-lb"></p>
+      <div class="campo campo--compacto">
+        <label for="peso-valor">Peso en la pesa (lb)</label>
+        <input type="number" id="peso-valor" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+      </div>
+      <p class="carrito-total__monto" id="peso-total-preview">Q 0.00</p>
+      <div class="mensaje-error" id="peso-error"></div>
+      <div class="modal-acciones">
+        <button type="button" class="boton boton-secundario" id="boton-cancelar-peso">Cancelar</button>
+        <button type="button" class="boton boton-primario" id="boton-guardar-peso">Agregar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Recibo -->
   <div class="fondo-modal oculto" id="fondo-recibo">
     <div class="tarjeta-modal tarjeta-recibo">

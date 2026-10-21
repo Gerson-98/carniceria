@@ -195,19 +195,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     return ventas.reduce((acc, v) => acc + (v.total || 0), 0);
   }
 
+  // Ganancia = venta menos el costo de lo vendido (reportes es solo admin).
+  function textoGanancia(ventas) {
+    const ganancia = ventas.reduce((acc, v) => acc + (v.ganancia || 0), 0);
+    return ` · Ganancia ${formatearPrecio(ganancia)}`;
+  }
+
   function actualizarTarjetasResumen() {
     const ventasHoy = filtrarPorRango(ventasActivas, inicioDeHoy(), finDeHoy());
     const ventasSemana = filtrarPorRango(ventasActivas, inicioDeSemana(), finDeSemana());
     const ventasMes = filtrarPorRango(ventasActivas, inicioDeMes(), finDeMes());
 
     document.getElementById('resumen-hoy-total').textContent = formatearPrecio(sumarTotales(ventasHoy));
-    document.getElementById('resumen-hoy-cantidad').textContent = `${ventasHoy.length} venta${ventasHoy.length === 1 ? '' : 's'}`;
+    document.getElementById('resumen-hoy-cantidad').textContent = `${ventasHoy.length} venta${ventasHoy.length === 1 ? '' : 's'}` + textoGanancia(ventasHoy);
 
     document.getElementById('resumen-semana-total').textContent = formatearPrecio(sumarTotales(ventasSemana));
-    document.getElementById('resumen-semana-cantidad').textContent = `${ventasSemana.length} venta${ventasSemana.length === 1 ? '' : 's'}`;
+    document.getElementById('resumen-semana-cantidad').textContent = `${ventasSemana.length} venta${ventasSemana.length === 1 ? '' : 's'}` + textoGanancia(ventasSemana);
 
     document.getElementById('resumen-mes-total').textContent = formatearPrecio(sumarTotales(ventasMes));
-    document.getElementById('resumen-mes-cantidad').textContent = `${ventasMes.length} venta${ventasMes.length === 1 ? '' : 's'}`;
+    document.getElementById('resumen-mes-cantidad').textContent = `${ventasMes.length} venta${ventasMes.length === 1 ? '' : 's'}` + textoGanancia(ventasMes);
   }
 
   function actualizarResumenMetodosPago() {
@@ -728,6 +734,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       nombre: d.nombreProducto,
       precio: d.precioUnitario,
       cantidad: d.cantidad,
+      esPeso: !!d.esPeso,
       extra: d.extra || 0,
       nota: d.nota || '',
     }));
@@ -762,7 +769,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let filasHtml = '';
     venta.lineas.forEach((linea) => {
       const extra = linea.extra || 0;
-      const subtotal = (linea.precio + extra) * linea.cantidad;
+      const subtotal = Math.round((linea.precio + extra) * linea.cantidad * 100) / 100;
       const nombreConExtra = extra > 0
         ? `${escaparHtml(linea.nombre)} (+${formatearPrecio(extra)} extra c/u)`
         : escaparHtml(linea.nombre);
@@ -771,7 +778,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         : '';
       filasHtml += `
         <div class="recibo-linea">
-          <span>${linea.cantidad} × ${nombreConExtra}</span>
+          <span>${linea.esPeso ? linea.cantidad.toFixed(2) + ' lb' : linea.cantidad} × ${nombreConExtra}</span>
           <span>${formatearPrecio(subtotal)}</span>
         </div>
         ${notaHtml}
@@ -896,11 +903,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     ctx.font = '13px sans-serif';
     venta.lineas.forEach((linea) => {
       const extra = linea.extra || 0;
-      const subtotal = (linea.precio + extra) * linea.cantidad;
+      const subtotal = Math.round((linea.precio + extra) * linea.cantidad * 100) / 100;
       const precioTexto = extra > 0
         ? `${formatearPrecio(linea.precio)} +${formatearPrecio(extra)} extra`
         : formatearPrecio(linea.precio);
-      const textoIzq = `${linea.cantidad} x ${linea.nombre} (${precioTexto})`;
+      const textoIzq = `${linea.esPeso ? linea.cantidad.toFixed(2) + ' lb' : linea.cantidad} x ${linea.nombre} (${precioTexto}${linea.esPeso ? '/lb' : ''})`;
       const textoDer = formatearPrecio(subtotal);
       ctx.textAlign = 'left';
       ctx.font = '13px sans-serif';

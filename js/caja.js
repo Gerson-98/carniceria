@@ -464,6 +464,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         nombre: d.nombreProducto,
         precio: d.precioUnitario,
         cantidad: d.cantidad,
+        esPeso: !!d.esPeso,
         extra: d.extra || 0,
         nota: d.nota || '',
       })),

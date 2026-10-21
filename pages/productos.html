@@ -80,8 +80,22 @@
         </div>
 
         <div class="campo">
-          <label for="producto-precio">Precio (Q)</label>
+          <label for="producto-tipo-venta">Se vende por</label>
+          <select id="producto-tipo-venta">
+            <option value="peso">Peso (libras)</option>
+            <option value="unidad">Unidad</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="producto-precio" id="etiqueta-producto-precio">Precio por libra (Q)</label>
           <input type="number" id="producto-precio" min="0" step="0.01" inputmode="decimal" required />
+        </div>
+
+        <div class="campo">
+          <label for="producto-costo" id="etiqueta-producto-costo">Costo por libra (Q)</label>
+          <input type="number" id="producto-costo" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+          <small class="venta-cliente-telefono">Lo que te cuesta a ti; sirve para calcular la ganancia.</small>
         </div>
 
         <div class="campo">
