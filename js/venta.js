@@ -8,13 +8,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('nombre-usuario-activo').textContent = sesion.nombre;
   Auth.aplicarPermisosNav(sesion);
-  document.getElementById('boton-salir').addEventListener('click', () => {
-    Auth.logout();
-    window.location.href = '../index.html';
-  });
 
   const avisoCajaCerradaEl = document.getElementById('aviso-caja-cerrada');
   const ventaLayoutEl = document.getElementById('venta-layout');
+
+  // Catálogo, perfiles y datos de ejemplo listos antes de mostrar nada.
+  await Demo.listo;
 
   // ---------- Candado de caja: no se puede vender sin una caja abierta ----------
   // Nota: 'cerrada' es booleano y los índices de IndexedDB no aceptan
@@ -26,8 +25,41 @@ document.addEventListener('DOMContentLoaded', async () => {
     : null;
 
   if (!cajaActiva) {
+    // Apertura rápida desde aquí mismo (igual que en Caja), sin salir de Vender.
     avisoCajaCerradaEl.classList.remove('oculto');
     ventaLayoutEl.classList.add('oculto');
+    const montoEl = document.getElementById('caja-rapida-monto');
+    const chipsMonto = Array.from(document.querySelectorAll('#caja-rapida-montos .chip-billete'));
+    chipsMonto.forEach((chip) => chip.addEventListener('click', () => {
+      montoEl.value = chip.dataset.monto;
+      chipsMonto.forEach((c) => c.classList.toggle('activo', c === chip));
+    }));
+    montoEl.addEventListener('input', () => chipsMonto.forEach((c) => c.classList.remove('activo')));
+    const botonAbrir = document.getElementById('caja-rapida-abrir');
+    botonAbrir.addEventListener('click', async () => {
+      const monto = parseFloat(montoEl.value);
+      if (isNaN(monto) || monto < 0) {
+        montoEl.focus();
+        return;
+      }
+      if (botonAbrir.disabled) return;
+      botonAbrir.disabled = true;
+      const responsable = await Pin.pedir('Abrir caja');
+      try {
+        await DB.agregar(DB.STORES.CAJAS, {
+          usuarioId: responsable ? responsable.id : null,
+          fechaApertura: Date.now(),
+          montoInicial: monto,
+          fechaCierre: null,
+          montoContado: null,
+          diferencia: null,
+          cerrada: false,
+        });
+        location.reload();
+      } catch (err) {
+        botonAbrir.disabled = false;
+      }
+    });
     return;
   }
 
@@ -75,7 +107,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
   let ultimoReciboBlob = null;
-  let urlsFotosGrilla = [];
+  // Una URL por foto de producto, reutilizada entre filtros (cambiar de
+  // categoría no vuelve a decodificar ni parpadea).
+  const urlsFotos = new Map();
+  function obtenerUrlFoto(producto) {
+    if (!producto || !producto.imagenBlob) return '';
+    if (!urlsFotos.has(producto.id)) urlsFotos.set(producto.id, URL.createObjectURL(producto.imagenBlob));
+    return urlsFotos.get(producto.id);
+  }
   let clientes = [];
 
   // ---------- Entrega: mostrador o domicilio ----------
@@ -303,7 +342,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   async function cargarProductos() {
     const todos = await DB.obtenerTodos(DB.STORES.PRODUCTOS);
     productos = todos.filter((p) => p.activo !== false);
-    productos.sort((a, b) => a.nombre.localeCompare(b.nombre));
+    const ordenCat = ['res', 'cerdo', 'pollo', 'embutidos', 'mariscos', 'otros'];
+    const posCat = (p) => { const i = ordenCat.indexOf(normalizarTexto(p.categoria || '')); return i === -1 ? ordenCat.length : i; };
+    productos.sort((a, b) => posCat(a) - posCat(b) || a.nombre.localeCompare(b.nombre));
     renderizarCategorias();
     renderizarGrilla();
   }
@@ -313,14 +354,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     productos.forEach((p) => {
       if (p.categoria && p.categoria.trim()) categoriasSet.add(p.categoria.trim());
     });
-    const categorias = ['Todos', ...Array.from(categoriasSet).sort((a, b) => a.localeCompare(b))];
+    // Orden natural de una carnicería; lo que no esté en la lista va al final.
+    const ORDEN = ['res', 'cerdo', 'pollo', 'embutidos', 'mariscos', 'otros'];
+    const posicion = (c) => {
+      const i = ORDEN.indexOf(normalizarTexto(c));
+      return i === -1 ? ORDEN.length : i;
+    };
+    const categorias = ['Todos', ...Array.from(categoriasSet).sort((a, b) => posicion(a) - posicion(b) || a.localeCompare(b))];
+    const ICONOS_CATEGORIA = { todos: '⭐', res: '🥩', cerdo: '🐖', pollo: '🍗', embutidos: '🌭', mariscos: '🦐', otros: '🥚' };
 
     categoriasEl.innerHTML = '';
     categorias.forEach((cat) => {
       const chip = document.createElement('button');
       chip.type = 'button';
-      chip.className = 'chip-categoria' + (cat === categoriaActiva ? ' activo' : '');
-      chip.textContent = cat;
+      chip.setAttribute('role', 'tab');
+      chip.setAttribute('aria-selected', cat === categoriaActiva ? 'true' : 'false');
+      chip.className = 'cv-categoria' + (cat === categoriaActiva ? ' activo' : '');
+      const icono = ICONOS_CATEGORIA[normalizarTexto(cat)] || '🔖';
+      chip.innerHTML = `<span class="cv-categoria__icono" aria-hidden="true">${icono}</span><span>${escaparHtml(cat)}</span>`;
       chip.addEventListener('click', () => {
         categoriaActiva = cat;
         renderizarCategorias();
@@ -343,10 +394,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? porCategoria.filter((p) => normalizarTexto(p.nombre).includes(busqueda))
       : porCategoria;
 
-    // Se revocan las URLs de fotos del render anterior para no acumular memoria.
-    urlsFotosGrilla.forEach((url) => URL.revokeObjectURL(url));
-    urlsFotosGrilla = [];
-
     grillaEl.innerHTML = '';
 
     if (visibles.length === 0) {
@@ -358,19 +405,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     visibles.forEach((producto) => {
       const tarjeta = document.createElement('button');
       tarjeta.type = 'button';
-      tarjeta.className = 'tarjeta-venta-producto';
+      tarjeta.className = 'cv-mosaico';
+      tarjeta.dataset.productoId = String(producto.id);
+      if (pesoProducto && pesoProducto.id === producto.id) tarjeta.classList.add('seleccionado');
 
-      let fotoHtml = '';
+      let fotoHtml = '<span class="cv-mosaico__sinfoto" aria-hidden="true">🥩</span>';
       if (producto.imagenBlob) {
-        const url = URL.createObjectURL(producto.imagenBlob);
-        urlsFotosGrilla.push(url);
-        fotoHtml = `<img src="${url}" class="tarjeta-venta-producto__foto" alt="" />`;
+        const url = obtenerUrlFoto(producto);
+        fotoHtml = `<img src="${url}" class="cv-mosaico__foto" alt="" loading="lazy" />`;
       }
+      const esPeso = producto.tipoVenta === 'peso';
 
       tarjeta.innerHTML = `
         ${fotoHtml}
-        <span class="tarjeta-venta-producto__nombre">${escaparHtml(producto.nombre)}</span>
-        <span class="tarjeta-venta-producto__precio">${formatearMoneda(producto.precio)}${producto.tipoVenta === 'peso' ? ' / lb' : ''}</span>
+        <span class="cv-mosaico__etiqueta">${esPeso ? '⚖️ por libra' : 'por unidad'}</span>
+        <span class="cv-mosaico__pie">
+          <span class="cv-mosaico__nombre">${escaparHtml(producto.nombre)}</span>
+          <span class="cv-mosaico__precio">${formatearMoneda(producto.precio)}<small>${esPeso ? ' /lb' : ' c/u'}</small></span>
+        </span>
       `;
       tarjeta.addEventListener('click', () => agregarAlCarrito(producto));
       grillaEl.appendChild(tarjeta);
@@ -380,7 +432,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---------- Carrito ----------
 
   function agregarAlCarrito(producto) {
-    // Los productos por peso piden primero el peso de la pesa.
+    // Los productos por peso se pesan en la báscula del panel derecho.
     if (producto.tipoVenta === 'peso') {
       abrirModalPeso(producto);
       return;
@@ -390,11 +442,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const linea = carrito.find(
       (l) => l.productoId === producto.id && !l.esPeso && !(l.extra > 0) && !l.nota
     );
+    let lineaId;
     if (linea) {
       linea.cantidad += 1;
+      lineaId = linea.lineaId;
     } else {
+      lineaId = siguienteLineaId++;
       carrito.push({
-        lineaId: siguienteLineaId++,
+        lineaId,
         productoId: producto.id,
         nombre: producto.nombre,
         precio: producto.precio,
@@ -404,23 +459,50 @@ document.addEventListener('DOMContentLoaded', async () => {
         nota: '',
       });
     }
+    if (pesoProducto) cerrarModalPeso();
+    lineaResaltada = lineaId;
     renderizarCarrito();
+    if (window.mostrarAviso) mostrarAviso(`+1 ${producto.nombre}`);
   }
 
-  // ---------- Productos por peso ----------
-  const fondoPesoEl = document.getElementById('fondo-peso');
+  // ---------- Báscula (productos por peso) ----------
+  const panelEl = document.getElementById('cv-panel');
+  const ticketEl = document.getElementById('cv-ticket');
+  const basculaEl = document.getElementById('cv-bascula');
+  const basculaFotoEl = document.getElementById('bascula-foto');
   const pesoTituloEl = document.getElementById('peso-titulo');
   const pesoPrecioLbEl = document.getElementById('peso-precio-lb');
-  const pesoValorEl = document.getElementById('peso-valor');
   const pesoPreviewEl = document.getElementById('peso-total-preview');
+  const basculaEquivalenteEl = document.getElementById('bascula-equivalente');
+  const basculaRapidosEl = document.getElementById('bascula-rapidos');
   const pesoErrorEl = document.getElementById('peso-error');
+  const botonGuardarPesoEl = document.getElementById('boton-guardar-peso');
+  const camposBascula = Array.from(document.querySelectorAll('.cv-campo'));
+  const modosBascula = Array.from(document.querySelectorAll('.cv-modos button'));
+  const valoresCampo = {
+    lb: document.getElementById('campo-lb'),
+    oz: document.getElementById('campo-oz'),
+    dec: document.getElementById('campo-dec'),
+    q: document.getElementById('campo-q'),
+  };
   // Producto que se está pesando, o línea del carrito cuyo peso se corrige.
   let pesoProducto = null;
   let pesoLineaId = null;
+  let lineaResaltada = null;
+  // Lo que se va escribiendo en cada casilla, como texto (permite "2." o "0.5").
+  const entrada = { lb: '', oz: '', dec: '', q: '' };
+  let modoBascula = 'lboz';
+  let campoActivo = 'lb';
 
   // Redondeo a centavos para que lo cobrado coincida con lo mostrado.
   function redondear2(n) {
     return Math.round((n + Number.EPSILON) * 100) / 100;
+  }
+
+  // El peso se guarda con 4 decimales: así "Q50 de carne molida" cobra
+  // exactamente Q50.00 aunque el peso equivalente no sea redondo.
+  function redondearPeso(n) {
+    return Math.round((n + Number.EPSILON) * 10000) / 10000;
   }
 
   function subtotalLinea(l) {
@@ -431,55 +513,229 @@ document.addEventListener('DOMContentLoaded', async () => {
     return redondear2(subtotalLinea(l) - (l.costo || 0) * l.cantidad);
   }
 
-  function textoCantidad(l) {
-    return l.esPeso ? `${l.cantidad.toFixed(2)} lb` : String(l.cantidad);
+  // 2.5 → "2 lb 8 oz"; 0.25 → "4 oz"; 3 → "3 lb".
+  function formatearPeso(libras) {
+    const onzasTotales = Math.round(libras * 16 * 10) / 10;
+    const lb = Math.floor(onzasTotales / 16 + 1e-9);
+    const oz = Math.round((onzasTotales - lb * 16) * 10) / 10;
+    const ozTexto = Number.isInteger(oz) ? String(oz) : oz.toFixed(1);
+    if (lb && oz) return `${lb} lb ${ozTexto} oz`;
+    if (lb) return `${lb} lb`;
+    return `${ozTexto} oz`;
   }
 
-  function actualizarPreviewPeso() {
-    const peso = parseFloat(pesoValorEl.value);
-    const precio = pesoProducto ? pesoProducto.precio : 0;
-    pesoPreviewEl.textContent = formatearMoneda(isNaN(peso) || peso <= 0 ? 0 : redondear2(peso * precio));
+  function textoCantidad(l) {
+    return l.esPeso ? formatearPeso(l.cantidad) : String(l.cantidad);
   }
-  pesoValorEl.addEventListener('input', actualizarPreviewPeso);
+
+  function numero(texto) {
+    const n = parseFloat(texto);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function pesoDeLaBascula() {
+    if (!pesoProducto) return 0;
+    if (modoBascula === 'lboz') return redondearPeso(numero(entrada.lb) + numero(entrada.oz) / 16);
+    if (modoBascula === 'lb') return redondearPeso(numero(entrada.dec));
+    const precio = pesoProducto.precio || 0;
+    return precio > 0 ? redondearPeso(numero(entrada.q) / precio) : 0;
+  }
+
+  const RAPIDOS = {
+    peso: [
+      { texto: '¼ lb', lb: 0.25 },
+      { texto: '½ lb', lb: 0.5 },
+      { texto: '1 lb', lb: 1 },
+      { texto: '2 lb', lb: 2 },
+      { texto: '3 lb', lb: 3 },
+      { texto: '5 lb', lb: 5 },
+    ],
+    q: [10, 20, 25, 50, 100, 200],
+  };
+
+  function pintarRapidos() {
+    basculaRapidosEl.innerHTML = '';
+    const lista = modoBascula === 'q'
+      ? RAPIDOS.q.map((q) => ({ texto: `Q${q}`, q }))
+      : RAPIDOS.peso;
+    lista.forEach((r) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cv-rapido';
+      b.textContent = r.texto;
+      b.addEventListener('click', () => {
+        if (r.q != null) {
+          entrada.q = String(r.q);
+        } else if (modoBascula === 'lb') {
+          entrada.dec = String(r.lb);
+        } else {
+          entrada.lb = String(Math.floor(r.lb));
+          entrada.oz = String(Math.round((r.lb - Math.floor(r.lb)) * 16));
+          if (entrada.lb === '0') entrada.lb = '';
+          if (entrada.oz === '0') entrada.oz = '';
+        }
+        pintarBascula();
+      });
+      basculaRapidosEl.appendChild(b);
+    });
+  }
+
+  function pintarBascula() {
+    camposBascula.forEach((c) => {
+      const visible = c.dataset.modos === modoBascula;
+      c.classList.toggle('oculto', !visible);
+      c.classList.toggle('activo', visible && c.dataset.campo === campoActivo);
+    });
+    modosBascula.forEach((b) => {
+      const activo = b.dataset.modo === modoBascula;
+      b.classList.toggle('activo', activo);
+      b.setAttribute('aria-selected', activo ? 'true' : 'false');
+    });
+    Object.keys(valoresCampo).forEach((k) => {
+      valoresCampo[k].textContent = entrada[k] || '0';
+    });
+
+    const peso = pesoDeLaBascula();
+    const total = pesoProducto ? redondear2(peso * pesoProducto.precio) : 0;
+    pesoPreviewEl.textContent = formatearMoneda(modoBascula === 'q' ? numero(entrada.q) : total);
+    if (peso > 0) {
+      basculaEquivalenteEl.textContent = modoBascula === 'lb'
+        ? `= ${formatearPeso(peso)}`
+        : modoBascula === 'q'
+          ? `≈ ${formatearPeso(peso)} (${peso.toFixed(2)} lb)`
+          : `= ${peso.toFixed(peso * 100 % 1 ? 3 : 2)} lb`;
+    } else {
+      basculaEquivalenteEl.textContent = 'Escribe el peso de la pesa';
+    }
+    botonGuardarPesoEl.disabled = !(peso > 0);
+    botonGuardarPesoEl.textContent = peso > 0
+      ? `${pesoLineaId != null ? 'Guardar peso' : 'Agregar al ticket'} · ${pesoPreviewEl.textContent}`
+      : (pesoLineaId != null ? 'Guardar peso' : 'Agregar al ticket');
+  }
+
+  function cambiarModo(modo) {
+    // Al cambiar de modo se conserva el peso ya escrito.
+    const peso = pesoDeLaBascula();
+    modoBascula = modo;
+    entrada.lb = entrada.oz = entrada.dec = entrada.q = '';
+    if (peso > 0) {
+      if (modo === 'lboz') {
+        const onzas = Math.round(peso * 16 * 10) / 10;
+        const lb = Math.floor(onzas / 16 + 1e-9);
+        const oz = Math.round((onzas - lb * 16) * 10) / 10;
+        entrada.lb = lb ? String(lb) : '';
+        entrada.oz = oz ? String(oz) : '';
+      } else if (modo === 'lb') {
+        entrada.dec = String(redondear2(peso));
+      } else {
+        entrada.q = String(redondear2(peso * pesoProducto.precio));
+      }
+    }
+    campoActivo = modo === 'lboz' ? 'lb' : modo === 'lb' ? 'dec' : 'q';
+    pesoErrorEl.classList.remove('visible');
+    pintarRapidos();
+    pintarBascula();
+  }
+
+  function presionarTecla(tecla) {
+    if (!pesoProducto) return;
+    pesoErrorEl.classList.remove('visible');
+    let actual = entrada[campoActivo];
+    if (tecla === 'borrar') {
+      actual = actual.slice(0, -1);
+    } else if (tecla === '.') {
+      if (actual.includes('.')) return;
+      actual = (actual || '0') + '.';
+    } else {
+      if (actual === '0') actual = '';
+      const decimales = actual.includes('.') ? actual.split('.')[1].length : 0;
+      const maxDecimales = campoActivo === 'q' ? 2 : campoActivo === 'oz' ? 1 : 3;
+      if (actual.includes('.') && decimales >= maxDecimales) return;
+      if (!actual.includes('.') && actual.length >= 4) return;
+      actual += tecla;
+    }
+    // Una libra tiene 16 onzas: más que eso no cabe en la casilla de onzas.
+    if (campoActivo === 'oz' && numero(actual) >= 16) {
+      sacudir();
+      pesoErrorEl.textContent = 'Las onzas van de 0 a 15. Para 16 onzas o más, suma una libra.';
+      pesoErrorEl.classList.add('visible');
+      return;
+    }
+    entrada[campoActivo] = actual;
+    pintarBascula();
+  }
+
+  function sacudir() {
+    const display = document.getElementById('bascula-display');
+    display.classList.remove('cv-display--error');
+    void display.offsetWidth;
+    display.classList.add('cv-display--error');
+  }
 
   function abrirModalPeso(producto, linea = null) {
     pesoProducto = producto;
     pesoLineaId = linea ? linea.lineaId : null;
     pesoTituloEl.textContent = producto.nombre;
     pesoPrecioLbEl.textContent = `${formatearMoneda(producto.precio)} por libra`;
-    pesoValorEl.value = linea ? linea.cantidad : '';
+    const url = obtenerUrlFoto(producto);
+    basculaFotoEl.src = url || '';
+    basculaFotoEl.classList.toggle('oculto', !url);
     pesoErrorEl.classList.remove('visible');
-    actualizarPreviewPeso();
-    fondoPesoEl.classList.remove('oculto');
-    pesoValorEl.focus();
+
+    entrada.lb = entrada.oz = entrada.dec = entrada.q = '';
+    if (linea) modoBascula = 'lboz';
+    campoActivo = modoBascula === 'lboz' ? 'lb' : modoBascula === 'lb' ? 'dec' : 'q';
+    if (linea) {
+      // Corregir el peso: se parte del peso ya cobrado, en libras y onzas.
+      const onzas = Math.round(linea.cantidad * 16 * 10) / 10;
+      const lb = Math.floor(onzas / 16 + 1e-9);
+      const oz = Math.round((onzas - lb * 16) * 10) / 10;
+      entrada.lb = lb ? String(lb) : '';
+      entrada.oz = oz ? String(oz) : '';
+    }
+
+    ticketEl.classList.add('oculto');
+    basculaEl.classList.remove('oculto');
+    panelEl.classList.add('cv-panel--pesando');
+    document.querySelectorAll('.cv-mosaico').forEach((t) => {
+      t.classList.toggle('seleccionado', t.dataset.productoId === String(producto.id));
+    });
+    pintarRapidos();
+    pintarBascula();
   }
 
   function cerrarModalPeso() {
-    fondoPesoEl.classList.add('oculto');
+    basculaEl.classList.add('oculto');
+    ticketEl.classList.remove('oculto');
+    panelEl.classList.remove('cv-panel--pesando');
     pesoProducto = null;
     pesoLineaId = null;
+    document.querySelectorAll('.cv-mosaico.seleccionado').forEach((t) => t.classList.remove('seleccionado'));
   }
 
   function guardarPeso() {
-    const peso = parseFloat(pesoValorEl.value);
-    if (isNaN(peso) || peso <= 0) {
+    const peso = pesoDeLaBascula();
+    if (!(peso > 0)) {
+      sacudir();
       pesoErrorEl.textContent = 'Escribe el peso que marca la pesa.';
       pesoErrorEl.classList.add('visible');
       return;
     }
-    const pesoFinal = redondear2(peso);
+    const nombre = pesoProducto.nombre;
     if (pesoLineaId != null) {
       const linea = carrito.find((l) => l.lineaId === pesoLineaId);
-      if (linea) linea.cantidad = pesoFinal;
+      if (linea) linea.cantidad = peso;
+      lineaResaltada = pesoLineaId;
     } else {
       // Cada pesada es una línea propia (un pollo = una línea).
+      lineaResaltada = siguienteLineaId++;
       carrito.push({
-        lineaId: siguienteLineaId++,
+        lineaId: lineaResaltada,
         productoId: pesoProducto.id,
         nombre: pesoProducto.nombre,
         precio: pesoProducto.precio,
         costo: pesoProducto.costo || 0,
-        cantidad: pesoFinal,
+        cantidad: peso,
         esPeso: true,
         extra: 0,
         nota: '',
@@ -487,16 +743,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     cerrarModalPeso();
     renderizarCarrito();
+    if (window.mostrarAviso) mostrarAviso(`${formatearPeso(peso)} de ${nombre} agregado`);
   }
 
-  document.getElementById('boton-guardar-peso').addEventListener('click', guardarPeso);
-  document.getElementById('boton-cancelar-peso').addEventListener('click', cerrarModalPeso);
+  modosBascula.forEach((b) => b.addEventListener('click', () => cambiarModo(b.dataset.modo)));
+  camposBascula.forEach((c) => c.addEventListener('click', () => {
+    campoActivo = c.dataset.campo;
+    pintarBascula();
+  }));
+  document.querySelectorAll('#bascula-teclado button').forEach((b) => {
+    b.addEventListener('click', () => presionarTecla(b.dataset.tecla));
+  });
+  botonGuardarPesoEl.addEventListener('click', guardarPeso);
   document.getElementById('boton-cerrar-peso-x').addEventListener('click', cerrarModalPeso);
-  pesoValorEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      guardarPeso();
-    }
+
+  // Teclado físico (o de la tablet con funda): números, punto, borrar,
+  // Enter para agregar, Esc para cerrar y Tab para saltar de libras a onzas.
+  document.addEventListener('keydown', (e) => {
+    if (!pesoProducto) return;
+    if (document.querySelector('.fondo-modal:not(.oculto)')) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (/^\d$/.test(e.key)) presionarTecla(e.key);
+    else if (e.key === '.' || e.key === ',') presionarTecla('.');
+    else if (e.key === 'Backspace') presionarTecla('borrar');
+    else if (e.key === 'Enter') guardarPeso();
+    else if (e.key === 'Escape') cerrarModalPeso();
+    else if (e.key === 'Tab' && modoBascula === 'lboz') {
+      campoActivo = campoActivo === 'lb' ? 'oz' : 'lb';
+      pintarBascula();
+    } else return;
+    e.preventDefault();
   });
 
   // ---------- Modal de extra/nota por línea ----------
@@ -620,6 +896,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     return calcularSubtotalProductos() + envio;
   }
 
+  const botonCobrarEl = document.getElementById('boton-cobrar');
+  const ticketCuentaEl = document.getElementById('cv-ticket-cuenta');
+  const cobroTotalEl = document.getElementById('cobro-total');
+
   function renderizarCarrito() {
     carritoListaEl.innerHTML = '';
 
@@ -632,28 +912,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         const extra = linea.extra || 0;
         const subtotal = subtotalLinea(linea);
         const extraHtml = extra > 0
-          ? `<span class="carrito-linea__extra">+ ${formatearMoneda(extra)} extra</span>`
+          ? `<span class="cv-linea__extra">+ ${formatearMoneda(extra)} extra</span>`
           : '';
         const notaHtml = linea.nota
-          ? `<span class="carrito-linea__nota">${escaparHtml(linea.nota)}</span>`
+          ? `<span class="cv-linea__nota">${escaparHtml(linea.nota)}</span>`
           : '';
+        const producto = productos.find((p) => p.id === linea.productoId);
+        const url = obtenerUrlFoto(producto);
         const fila = document.createElement('div');
-        fila.className = 'carrito-linea';
+        fila.className = 'cv-linea' + (linea.lineaId === lineaResaltada ? ' cv-linea--nueva' : '');
         fila.innerHTML = `
-          <div class="carrito-linea__info">
-            <span class="carrito-linea__nombre">${escaparHtml(linea.nombre)}</span>
-            <span class="carrito-linea__precio">${formatearMoneda(linea.precio)}${linea.esPeso ? ' / lb' : ' c/u'}</span>
+          ${url ? `<img src="${url}" class="cv-linea__foto" alt="" />` : '<span class="cv-linea__foto cv-linea__foto--vacia" aria-hidden="true">🥩</span>'}
+          <div class="cv-linea__info">
+            <span class="cv-linea__nombre">${escaparHtml(linea.nombre)}</span>
+            <span class="cv-linea__detalle">${linea.esPeso ? `<strong>${textoCantidad(linea)}</strong> × ${formatearMoneda(linea.precio)}/lb` : `${formatearMoneda(linea.precio)} c/u`}</span>
             ${extraHtml}
             ${notaHtml}
           </div>
-          <div class="carrito-linea__stepper">
-            ${linea.esPeso ? '' : '<button type="button" class="boton-stepper" data-accion="restar">−</button>'}
-            <span class="carrito-linea__cantidad">${textoCantidad(linea)}</span>
-            ${linea.esPeso ? '' : '<button type="button" class="boton-stepper" data-accion="sumar">+</button>'}
-            <button type="button" class="boton-icono carrito-linea__extra-boton" title="${linea.esPeso ? 'Corregir peso' : 'Cargo extra / nota'}">✏️</button>
+          <div class="cv-linea__acciones">
+            ${linea.esPeso ? '' : `<span class="cv-stepper">
+              <button type="button" class="cv-stepper__boton" data-accion="restar" aria-label="Quitar uno">−</button>
+              <span class="cv-stepper__cantidad">${textoCantidad(linea)}</span>
+              <button type="button" class="cv-stepper__boton" data-accion="sumar" aria-label="Agregar uno">+</button>
+            </span>`}
+            <span class="cv-linea__subtotal">${formatearMoneda(subtotal)}</span>
           </div>
-          <span class="carrito-linea__subtotal">${formatearMoneda(subtotal)}</span>
-          <button type="button" class="boton-icono boton-icono--eliminar carrito-linea__eliminar" title="Eliminar">🗑️</button>
+          <div class="cv-linea__botones">
+            <button type="button" class="cv-icono carrito-linea__extra-boton" aria-label="${linea.esPeso ? 'Corregir peso' : 'Cargo extra o nota'}" title="${linea.esPeso ? 'Corregir peso' : 'Cargo extra / nota'}">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg>
+            </button>
+            <button type="button" class="cv-icono cv-icono--eliminar carrito-linea__eliminar" aria-label="Quitar del ticket" title="Quitar">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg>
+            </button>
+          </div>
         `;
 
         if (!linea.esPeso) {
@@ -669,18 +960,50 @@ document.addEventListener('DOMContentLoaded', async () => {
         );
         fila.querySelector('.carrito-linea__extra-boton').addEventListener('click', async () => {
           if (!linea.esPeso) return abrirModalExtra(linea);
-          const producto = await DB.obtenerPorId(DB.STORES.PRODUCTOS, linea.productoId);
-          abrirModalPeso(producto || { id: linea.productoId, nombre: linea.nombre, precio: linea.precio }, linea);
+          const prod = producto || (await DB.obtenerPorId(DB.STORES.PRODUCTOS, linea.productoId));
+          abrirModalPeso(prod || { id: linea.productoId, nombre: linea.nombre, precio: linea.precio }, linea);
         });
 
         carritoListaEl.appendChild(fila);
+        if (linea.lineaId === lineaResaltada) {
+          fila.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
       });
     }
+    lineaResaltada = null;
 
-    carritoTotalMontoEl.textContent = formatearMoneda(calcularTotal());
+    const total = calcularTotal();
+    carritoTotalMontoEl.textContent = formatearMoneda(total);
+    cobroTotalEl.textContent = formatearMoneda(total);
+    const n = carrito.length;
+    ticketCuentaEl.textContent = n === 0 ? 'Vacío' : n === 1 ? '1 producto' : `${n} productos`;
+    botonCobrarEl.disabled = n === 0;
+    botonCobrarEl.textContent = n === 0 ? 'Cobrar' : `Cobrar ${formatearMoneda(calcularSubtotalProductos())}`;
     if (metodoPago === 'efectivo') actualizarVuelto();
     ocultarError();
   }
+
+  // ---------- Ventana de cobro ----------
+  const fondoCobroEl = document.getElementById('fondo-cobro');
+  function abrirCobro() {
+    if (carrito.length === 0) return;
+    if (pesoProducto) cerrarModalPeso();
+    renderizarCarrito();
+    fondoCobroEl.classList.remove('oculto');
+    // Efectivo es lo más común en mostrador: queda elegido de una vez.
+    if (!metodoPago) {
+      const chipEfectivo = chipsPago.find((c) => c.dataset.metodo === 'efectivo');
+      if (chipEfectivo && !esPedidosYa) chipEfectivo.click();
+    }
+  }
+  function cerrarCobro() {
+    fondoCobroEl.classList.add('oculto');
+  }
+  botonCobrarEl.addEventListener('click', abrirCobro);
+  document.getElementById('boton-cerrar-cobro-x').addEventListener('click', cerrarCobro);
+  fondoCobroEl.addEventListener('click', (e) => {
+    if (e.target === fondoCobroEl) cerrarCobro();
+  });
 
   function limpiarCamposDomicilio() {
     domicilioNombreEl.value = '';
@@ -896,20 +1219,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // doble toque no registre la venta dos veces.
     botonConfirmarEl.disabled = true;
 
-    // Sin códigos de vendedor creados no se puede vender: sin ellos no se
-    // sabría quién hizo cada venta (Pin.pedir dejaría pasar con la sesión).
-    let hayCodigos = false;
-    try {
-      hayCodigos = await Auth.hayPinsConfigurados();
-    } catch (err) {
-      hayCodigos = false;
-    }
-    if (!hayCodigos) {
-      window.alert('No hay códigos de vendedor creados. Crea al menos uno en Usuarios para poder vender.');
-      botonConfirmarEl.disabled = false;
-      return;
-    }
-
     const vendedor = await Pin.pedir('Confirmar venta');
     if (!vendedor) {
       botonConfirmarEl.disabled = false;
@@ -964,6 +1273,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
       }
 
+      cerrarCobro();
       mostrarRecibo({
         numeroRecibo,
         fecha,
@@ -1331,7 +1641,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  await CatalogoInicial.asegurar();
+  await Demo.listo;
   await cargarProductos();
   await cargarClientes();
   await cargarBancos();

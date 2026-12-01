@@ -8,10 +8,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('nombre-usuario-activo').textContent = sesion.nombre;
   Auth.aplicarPermisosNav(sesion);
-  document.getElementById('boton-salir').addEventListener('click', () => {
-    Auth.logout();
-    window.location.href = '../index.html';
-  });
 
   const listaEl = document.getElementById('lista-productos');
   const estadoVacioEl = document.getElementById('estado-vacio');
@@ -428,6 +424,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return div.innerHTML;
   }
 
-  await CatalogoInicial.asegurar();
+  await Demo.listo;
   await cargarProductos();
 });

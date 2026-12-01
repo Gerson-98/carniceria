@@ -6,7 +6,7 @@
   <title>Clientes - Carnicería</title>
 
   <link rel="manifest" href="../manifest.json" />
-  <meta name="theme-color" content="#b3261e" />
+  <meta name="theme-color" content="#6e1a26" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Carnicería" />
@@ -17,27 +17,23 @@
 <body>
   <div class="app-shell">
     <header class="app-header">
-      <div class="app-header__izquierda">
-        <img src="../icons/logo.png" alt="Carnicería" class="logo-imagen--header" />
-        <h1 class="app-header__titulo">Carnicería</h1>
-      </div>
-
-      <nav class="app-nav">
-        <a href="inicio.html">🏠 Inicio</a>
-        <a href="venta.html">🛒 Vender</a>
-        <a href="caja.html">💵 Caja</a>
-        <a href="productos.html">📦 Productos</a>
-        <a href="clientes.html" class="activo">👤 Clientes</a>
-        <a href="reportes.html" id="nav-reportes">📊 Reportes</a>
-        <a href="respaldo.html" id="nav-respaldo">☁️ Respaldo</a>
-        <a href="usuarios.html" id="nav-usuarios">⚙️ Usuarios</a>
-      </nav>
-
+      <a class="app-header__marca" href="venta.html" aria-label="Ir a vender">
+        <img src="../icons/logo.png" alt="" class="logo-imagen--header" />
+        <span class="app-header__textos">
+          <span class="app-header__titulo">Carnicería</span>
+          <span class="app-header__sub">Punto de venta</span>
+        </span>
+      </a>
       <div class="app-header__derecha">
-        <span class="app-header__usuario" id="nombre-usuario-activo"></span>
-        <button class="boton-salir" id="boton-salir">Salir</button>
+        <span class="app-header__hora" id="app-hora"></span>
+        <button type="button" class="chip-perfil" id="boton-perfil" aria-label="Cambiar perfil">
+          <span class="chip-perfil__avatar" id="perfil-inicial">C</span>
+          <span class="chip-perfil__nombre" id="nombre-usuario-activo"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg>
+        </button>
       </div>
     </header>
+    <nav class="app-nav"></nav>
 
     <main class="app-main">
       <div class="app-main__header">
@@ -122,6 +118,9 @@
   <script src="../js/sha256.js"></script>
   <script src="../js/db.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/catalogo-inicial.js"></script>
+  <script src="../js/demo.js"></script>
+  <script src="../js/shell.js"></script>
   <script src="../js/clientes.js"></script>
   <script src="../js/registrar-sw.js"></script>
 </body>

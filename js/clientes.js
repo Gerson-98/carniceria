@@ -10,10 +10,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   Auth.aplicarPermisosNav(sesion);
   // El historial de ventas de un cliente muestra montos: solo administrador.
   const esAdmin = Auth.esAdministrador(sesion);
-  document.getElementById('boton-salir').addEventListener('click', () => {
-    Auth.logout();
-    window.location.href = '../index.html';
-  });
 
   const listaEl = document.getElementById('lista-clientes');
   const estadoVacioEl = document.getElementById('estado-vacio');

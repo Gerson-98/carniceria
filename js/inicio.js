@@ -16,17 +16,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('boton-inicio-reportes').classList.remove('oculto');
     document.getElementById('boton-inicio-respaldo').classList.remove('oculto');
     document.getElementById('boton-inicio-usuarios').classList.remove('oculto');
-    Auth.hayPinsConfigurados()
-      .then((hay) => {
-        if (!hay) document.getElementById('aviso-codigos').classList.remove('oculto');
-      })
-      .catch(() => {});
   }
 
-  document.getElementById('boton-salir').addEventListener('click', () => {
-    Auth.logout();
-    window.location.href = '../index.html';
-  });
 
   const esAdminInicio = Auth.esAdministrador(sesion);
   if (!esAdminInicio) {
@@ -35,6 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (ventasHoyWrap) ventasHoyWrap.remove();
   }
 
+  await Demo.listo;
   await cargarResumenHoy(esAdminInicio);
 });
 

@@ -13,14 +13,10 @@ const ORDEN_STORES = ['usuarios', 'productos', 'clientes', 'bancos', 'ajustes', 
 const STORES_REQUERIDOS = ['usuarios', 'productos', 'clientes', 'cajas', 'ventas', 'detalle_venta', 'gastos'];
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const sesion = Auth.requerirAdmin('../index.html', 'inicio.html');
+  const sesion = Auth.requerirAdmin('../index.html', 'venta.html');
   if (!sesion) return;
 
   document.getElementById('nombre-usuario-activo').textContent = sesion.nombre;
-  document.getElementById('boton-salir').addEventListener('click', () => {
-    Auth.logout();
-    window.location.href = '../index.html';
-  });
 
   const resumenRespaldo = document.getElementById('resumen-respaldo');
   const mensajeExportar = document.getElementById('mensaje-exportar');

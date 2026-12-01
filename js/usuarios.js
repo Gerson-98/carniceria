@@ -3,14 +3,10 @@
  */
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const sesion = Auth.requerirAdmin('../index.html', 'inicio.html');
+  const sesion = Auth.requerirAdmin('../index.html', 'venta.html');
   if (!sesion) return;
 
   document.getElementById('nombre-usuario-activo').textContent = sesion.nombre;
-  document.getElementById('boton-salir').addEventListener('click', () => {
-    Auth.logout();
-    window.location.href = '../index.html';
-  });
 
   const listaEl = document.getElementById('lista-usuarios');
   const estadoVacioEl = document.getElementById('estado-vacio');

@@ -219,13 +219,27 @@ const Auth = {
     }
   },
 
-  requerirSesion(redirectA = 'index.html') {
-    const sesion = this.obtenerSesion();
-    if (!sesion) {
-      window.location.href = redirectA;
-      return null;
-    }
+  // Entra con un perfil sin pedir contraseña (la app abre directo, sin
+  // pantalla de inicio de sesión; el perfil se cambia desde la cabecera).
+  entrarComo(usuario) {
+    const sesion = {
+      id: usuario.id,
+      nombre: usuario.nombre,
+      usuario: usuario.usuario || '',
+      rol: usuario.rol,
+    };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(sesion));
     return sesion;
+  },
+
+  // Ya no hay inicio de sesión: si todavía no hay sesión se entra como
+  // dueño y demo.js (Demo.listo) la ajusta a un perfil real.
+  requerirSesion() {
+    const sesion = this.obtenerSesion();
+    if (sesion) return sesion;
+    const porDefecto = { id: null, nombre: 'Dueño', usuario: '', rol: 'administrador' };
+    localStorage.setItem(SESSION_KEY, JSON.stringify(porDefecto));
+    return porDefecto;
   },
 
   // 'dueña' se acepta como alias histórico de 'administrador' (cuentas
@@ -246,7 +260,7 @@ const Auth = {
 
   // Igual que requerirSesion, pero además exige rol administrador.
   // rutaSinPermiso es a dónde mandar a un cajero que intente entrar.
-  requerirAdmin(redirectA = 'index.html', rutaSinPermiso = 'inicio.html') {
+  requerirAdmin(redirectA = 'index.html', rutaSinPermiso = 'venta.html') {
     const sesion = this.requerirSesion(redirectA);
     if (!sesion) return null;
     if (!this.esAdministrador(sesion)) {

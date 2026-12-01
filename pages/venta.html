@@ -6,7 +6,7 @@
   <title>Vender - Carnicería</title>
 
   <link rel="manifest" href="../manifest.json" />
-  <meta name="theme-color" content="#b3261e" />
+  <meta name="theme-color" content="#6e1a26" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Carnicería" />
@@ -14,70 +14,209 @@
 
   <link rel="stylesheet" href="../css/styles.css" />
 </head>
-<body>
+<body class="pagina-venta">
   <div class="app-shell">
     <header class="app-header">
-      <div class="app-header__izquierda">
-        <img src="../icons/logo.png" alt="Carnicería" class="logo-imagen--header" />
-        <h1 class="app-header__titulo">Carnicería</h1>
-      </div>
-
-      <nav class="app-nav">
-        <a href="inicio.html">🏠 Inicio</a>
-        <a href="venta.html" class="activo">🛒 Vender</a>
-        <a href="caja.html">💵 Caja</a>
-        <a href="productos.html">📦 Productos</a>
-        <a href="clientes.html">👤 Clientes</a>
-        <a href="reportes.html" id="nav-reportes">📊 Reportes</a>
-        <a href="respaldo.html" id="nav-respaldo">☁️ Respaldo</a>
-        <a href="usuarios.html" id="nav-usuarios">⚙️ Usuarios</a>
-      </nav>
-
+      <a class="app-header__marca" href="venta.html" aria-label="Ir a vender">
+        <img src="../icons/logo.png" alt="" class="logo-imagen--header" />
+        <span class="app-header__textos">
+          <span class="app-header__titulo">Carnicería</span>
+          <span class="app-header__sub">Punto de venta</span>
+        </span>
+      </a>
       <div class="app-header__derecha">
-        <span class="app-header__usuario" id="nombre-usuario-activo"></span>
-        <button class="boton-salir" id="boton-salir">Salir</button>
+        <span class="app-header__hora" id="app-hora"></span>
+        <button type="button" class="chip-perfil" id="boton-perfil" aria-label="Cambiar perfil">
+          <span class="chip-perfil__avatar" id="perfil-inicial">C</span>
+          <span class="chip-perfil__nombre" id="nombre-usuario-activo"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg>
+        </button>
       </div>
     </header>
+    <nav class="app-nav"></nav>
 
-    <main class="app-main app-main--venta">
+    <main class="cv-main">
 
-      <div id="aviso-caja-cerrada" class="aviso-caja-cerrada oculto">
-        <span class="icono">🔒</span>
-        <h2>No hay una caja abierta</h2>
-        <p>Antes de registrar ventas, alguien debe abrir la caja del turno (contar el efectivo inicial).</p>
-        <a href="caja.html" class="boton boton-primario boton-ancho-auto">Ir a abrir caja</a>
+      <div id="aviso-caja-cerrada" class="cv-caja-cerrada oculto">
+        <div class="cv-caja-cerrada__tarjeta">
+          <span class="cv-caja-cerrada__icono" aria-hidden="true">🔒</span>
+          <h2>Abre la caja para empezar a vender</h2>
+          <p>Cuenta el efectivo con el que empieza el turno.</p>
+          <div class="cv-caja-cerrada__montos" id="caja-rapida-montos">
+            <button type="button" class="chip-billete" data-monto="200">Q200</button>
+            <button type="button" class="chip-billete activo" data-monto="500">Q500</button>
+            <button type="button" class="chip-billete" data-monto="1000">Q1,000</button>
+          </div>
+          <label class="cv-caja-cerrada__campo">
+            <span>Efectivo inicial (Q)</span>
+            <input type="number" id="caja-rapida-monto" min="0" step="0.01" inputmode="decimal" value="500" />
+          </label>
+          <button type="button" class="cv-boton-grande" id="caja-rapida-abrir">Abrir caja y vender</button>
+          <a href="caja.html" class="cv-enlace">Ir a la pantalla de Caja</a>
+        </div>
       </div>
 
-      <div class="venta-layout" id="venta-layout">
+      <div class="cv-layout" id="venta-layout">
 
-        <section class="venta-productos">
-          <input
-            type="search"
-            id="buscador-venta"
-            class="buscador-productos"
-            placeholder="Buscar producto..."
-          />
+        <section class="cv-productos" aria-label="Productos">
+          <div class="cv-barra">
+            <div class="cv-categorias" id="venta-categorias" role="tablist" aria-label="Categorías"></div>
+            <label class="cv-buscar">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input type="search" id="buscador-venta" placeholder="Buscar corte…" aria-label="Buscar producto" />
+            </label>
+          </div>
 
-          <div class="venta-categorias" id="venta-categorias"></div>
-
-          <div id="venta-grilla" class="venta-grilla"></div>
+          <div id="venta-grilla" class="cv-grilla"></div>
 
           <div id="venta-estado-vacio" class="estado-vacio oculto">
-            <span class="icono">📦</span>
-            <p>No hay productos activos en el catálogo.</p>
+            <span class="icono">🥩</span>
+            <p>No hay productos que coincidan.</p>
           </div>
         </section>
 
-        <aside class="venta-carrito">
-          <h2 class="venta-carrito__titulo">Ticket</h2>
+        <aside class="cv-panel" id="cv-panel">
 
-          <div id="carrito-lista" class="carrito-lista"></div>
+          <!-- Ticket -->
+          <section class="cv-ticket" id="cv-ticket" aria-label="Ticket">
+            <header class="cv-ticket__cabeza">
+              <h2>Ticket</h2>
+              <span class="cv-ticket__cuenta" id="cv-ticket-cuenta">Vacío</span>
+            </header>
 
-          <div id="carrito-vacio" class="estado-vacio">
-            <span class="icono">🛒</span>
-            <p>Toca un producto para agregarlo.</p>
+            <div id="carrito-lista" class="cv-lineas"></div>
+
+            <div id="carrito-vacio" class="cv-vacio">
+              <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 26h40l-4 26H16Z"/><path d="M22 26c0-8 4-14 10-14s10 6 10 14"/><path d="M26 38h12"/></svg>
+              <p><strong>Toca un corte</strong> para pesarlo.<br />El total se calcula al instante.</p>
+            </div>
+
+            <footer class="cv-ticket__pie">
+              <div class="cv-total">
+                <span>Total</span>
+                <strong id="carrito-total-monto">Q 0.00</strong>
+              </div>
+              <button type="button" class="cv-boton-grande" id="boton-cobrar" disabled>Cobrar</button>
+            </footer>
+          </section>
+
+          <!-- Báscula: peso en libras y onzas, libras decimales o por monto -->
+          <section class="cv-bascula oculto" id="cv-bascula" aria-label="Pesar producto">
+            <div class="cv-bascula__cabeza">
+              <img id="bascula-foto" class="cv-bascula__foto" alt="" />
+              <div class="cv-bascula__info">
+                <h2 id="peso-titulo">Producto</h2>
+                <p id="peso-precio-lb">Q 0.00 por libra</p>
+              </div>
+              <button type="button" class="cv-bascula__cerrar" id="boton-cerrar-peso-x" aria-label="Cerrar sin agregar">✕</button>
+            </div>
+
+            <div class="cv-modos" role="tablist" aria-label="Forma de pesar">
+              <button type="button" role="tab" data-modo="lboz" class="activo">Libras y onzas</button>
+              <button type="button" role="tab" data-modo="lb">Libras</button>
+              <button type="button" role="tab" data-modo="q">Por quetzales</button>
+            </div>
+
+            <div class="cv-display" id="bascula-display">
+              <button type="button" class="cv-campo activo" data-campo="lb" data-modos="lboz">
+                <span class="cv-campo__valor" id="campo-lb">0</span><span class="cv-campo__unidad">lb</span>
+              </button>
+              <button type="button" class="cv-campo" data-campo="oz" data-modos="lboz">
+                <span class="cv-campo__valor" id="campo-oz">0</span><span class="cv-campo__unidad">oz</span>
+              </button>
+              <button type="button" class="cv-campo cv-campo--ancho oculto" data-campo="dec" data-modos="lb">
+                <span class="cv-campo__valor" id="campo-dec">0</span><span class="cv-campo__unidad">lb</span>
+              </button>
+              <button type="button" class="cv-campo cv-campo--ancho oculto" data-campo="q" data-modos="q">
+                <span class="cv-campo__unidad">Q</span><span class="cv-campo__valor" id="campo-q">0</span>
+              </button>
+            </div>
+
+            <div class="cv-calculo">
+              <span id="bascula-equivalente">0 lb</span>
+              <strong id="peso-total-preview">Q 0.00</strong>
+            </div>
+
+            <div class="cv-rapidos" id="bascula-rapidos"></div>
+
+            <div class="cv-teclado" id="bascula-teclado">
+              <button type="button" data-tecla="1">1</button>
+              <button type="button" data-tecla="2">2</button>
+              <button type="button" data-tecla="3">3</button>
+              <button type="button" data-tecla="4">4</button>
+              <button type="button" data-tecla="5">5</button>
+              <button type="button" data-tecla="6">6</button>
+              <button type="button" data-tecla="7">7</button>
+              <button type="button" data-tecla="8">8</button>
+              <button type="button" data-tecla="9">9</button>
+              <button type="button" data-tecla=".">.</button>
+              <button type="button" data-tecla="0">0</button>
+              <button type="button" data-tecla="borrar" aria-label="Borrar">⌫</button>
+            </div>
+
+            <div class="mensaje-error" id="peso-error"></div>
+
+            <button type="button" class="cv-boton-grande" id="boton-guardar-peso">Agregar al ticket</button>
+          </section>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Cobrar: cliente, entrega y forma de pago -->
+  <div class="fondo-modal oculto" id="fondo-cobro">
+    <div class="tarjeta-modal cv-cobro" role="dialog" aria-modal="true" aria-labelledby="cobro-titulo">
+      <button type="button" class="boton-cerrar-modal-x" id="boton-cerrar-cobro-x" aria-label="Volver al ticket">✕</button>
+      <div class="cv-cobro__total">
+        <span id="cobro-titulo">Total a cobrar</span>
+        <strong id="cobro-total">Q 0.00</strong>
+      </div>
+
+      <div class="cv-cobro__columnas">
+        <div class="cv-cobro__col">
+          <h4 class="cv-cobro__subtitulo">Forma de pago</h4>
+          <div class="metodo-pago">
+            <button type="button" class="chip-pago" data-metodo="efectivo">💵 Efectivo</button>
+            <button type="button" class="chip-pago" data-metodo="tarjeta">💳 Tarjeta</button>
+            <button type="button" class="chip-pago" data-metodo="deposito">🏦 Depósito</button>
           </div>
 
+          <div id="campo-efectivo-recibido" class="campo campo--compacto oculto">
+            <label for="efectivo-recibido">¿Con cuánto paga?</label>
+            <div class="billetes-rapidos" id="billetes-rapidos">
+              <button type="button" class="chip-billete" data-monto="exacto">Exacto</button>
+              <button type="button" class="chip-billete" data-monto="50">Q50</button>
+              <button type="button" class="chip-billete" data-monto="100">Q100</button>
+              <button type="button" class="chip-billete" data-monto="200">Q200</button>
+              <button type="button" class="chip-billete" data-monto="500">Q500</button>
+            </div>
+            <input type="number" id="efectivo-recibido" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
+            <div id="resultado-vuelto" class="resultado-vuelto oculto"></div>
+          </div>
+
+          <div id="campo-banco-pago" class="campo campo--compacto oculto">
+            <label for="venta-banco-select">🏦 Banco (opcional)</label>
+            <div class="fila-campo-mas-boton fila-campo-mas-boton--compacta">
+              <select id="venta-banco-select" class="select-compacto">
+                <option value="">— Sin especificar —</option>
+              </select>
+              <button type="button" class="boton-mas-circular boton-mas-circular--chico" id="boton-nuevo-banco" title="Agregar banco nuevo">+</button>
+            </div>
+          </div>
+
+          <div id="campo-cuenta-cliente" class="campo campo--compacto oculto">
+            <label for="venta-cuenta-cliente">No. de cuenta del cliente (opcional)</label>
+            <input type="text" id="venta-cuenta-cliente" inputmode="numeric" placeholder="Ej. 1234567890" />
+          </div>
+
+          <div id="campo-numero-transaccion" class="campo campo--compacto oculto">
+            <label for="venta-numero-transaccion">No. de transacción (opcional)</label>
+            <input type="text" id="venta-numero-transaccion" inputmode="numeric" placeholder="Ej. 123456" />
+          </div>
+        </div>
+
+        <div class="cv-cobro__col">
           <div class="campo campo--compacto campo-cliente">
             <label for="venta-cliente-select">👤 Cliente (opcional)</label>
             <div class="fila-campo-mas-boton fila-campo-mas-boton--compacta">
@@ -89,8 +228,9 @@
             <small id="venta-cliente-telefono" class="venta-cliente-telefono oculto"></small>
           </div>
 
+          <h4 class="cv-cobro__subtitulo">Entrega</h4>
           <div class="entrega-toggle">
-            <button type="button" class="chip-entrega activo" data-tipo="mostrador">🏬 Local</button>
+            <button type="button" class="chip-entrega activo" data-tipo="mostrador">🏬 En el local</button>
             <button type="button" class="chip-entrega" data-tipo="domicilio">🛵 A domicilio</button>
             <button type="button" class="chip-entrega" data-tipo="pedidosya">🛍️ Pedidos Ya</button>
           </div>
@@ -136,60 +276,13 @@
               </div>
             </div>
           </div>
-
-          <div class="carrito-total">
-            <span>Total</span>
-            <span id="carrito-total-monto">Q 0.00</span>
-          </div>
-
-          <div class="metodo-pago">
-            <button type="button" class="chip-pago" data-metodo="efectivo">Efectivo</button>
-            <button type="button" class="chip-pago" data-metodo="tarjeta">Tarjeta</button>
-            <button type="button" class="chip-pago" data-metodo="deposito">Depósito</button>
-          </div>
-
-          <div id="campo-efectivo-recibido" class="campo campo--compacto oculto">
-            <label for="efectivo-recibido">¿Con cuánto paga? (obligatorio)</label>
-            <div class="billetes-rapidos" id="billetes-rapidos">
-              <button type="button" class="chip-billete" data-monto="exacto">Exacto</button>
-              <button type="button" class="chip-billete" data-monto="20">Q20</button>
-              <button type="button" class="chip-billete" data-monto="50">Q50</button>
-              <button type="button" class="chip-billete" data-monto="100">Q100</button>
-              <button type="button" class="chip-billete" data-monto="200">Q200</button>
-            </div>
-            <input type="number" id="efectivo-recibido" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
-            <div id="resultado-vuelto" class="resultado-vuelto oculto"></div>
-          </div>
-
-          <div id="campo-banco-pago" class="campo campo--compacto oculto">
-            <label for="venta-banco-select">🏦 Banco (opcional)</label>
-            <div class="fila-campo-mas-boton fila-campo-mas-boton--compacta">
-              <select id="venta-banco-select" class="select-compacto">
-                <option value="">— Sin especificar —</option>
-              </select>
-              <button type="button" class="boton-mas-circular boton-mas-circular--chico" id="boton-nuevo-banco" title="Agregar banco nuevo">+</button>
-            </div>
-          </div>
-
-          <div id="campo-cuenta-cliente" class="campo campo--compacto oculto">
-            <label for="venta-cuenta-cliente">No. de cuenta del cliente (opcional)</label>
-            <input type="text" id="venta-cuenta-cliente" inputmode="numeric" placeholder="Ej. 1234567890" />
-          </div>
-
-          <div id="campo-numero-transaccion" class="campo campo--compacto oculto">
-            <label for="venta-numero-transaccion">No. de transacción (opcional)</label>
-            <input type="text" id="venta-numero-transaccion" inputmode="numeric" placeholder="Ej. 123456" />
-          </div>
-
-          <div class="mensaje-error" id="venta-error"></div>
-
-          <button type="button" class="boton boton-primario" id="boton-confirmar-venta">
-            Confirmar venta
-          </button>
-        </aside>
-
+        </div>
       </div>
-    </main>
+
+      <div class="mensaje-error" id="venta-error"></div>
+
+      <button type="button" class="cv-boton-grande" id="boton-confirmar-venta">Confirmar venta</button>
+    </div>
   </div>
 
   <!-- Extra / ajuste de precio por línea del carrito -->
@@ -213,25 +306,6 @@
       <div class="modal-acciones">
         <button type="button" class="boton boton-secundario" id="boton-cancelar-extra-linea">Cancelar</button>
         <button type="button" class="boton boton-primario" id="boton-guardar-extra-linea">Guardar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Peso en la pesa (productos que se venden por libra) -->
-  <div class="fondo-modal oculto" id="fondo-peso">
-    <div class="tarjeta-modal tarjeta-extra-linea">
-      <button type="button" class="boton-cerrar-modal-x" id="boton-cerrar-peso-x">✕</button>
-      <h3 id="peso-titulo">Peso</h3>
-      <p class="venta-cliente-telefono" id="peso-precio-lb"></p>
-      <div class="campo campo--compacto">
-        <label for="peso-valor">Peso en la pesa (lb)</label>
-        <input type="number" id="peso-valor" min="0" step="0.01" inputmode="decimal" placeholder="0.00" />
-      </div>
-      <p class="carrito-total__monto" id="peso-total-preview">Q 0.00</p>
-      <div class="mensaje-error" id="peso-error"></div>
-      <div class="modal-acciones">
-        <button type="button" class="boton boton-secundario" id="boton-cancelar-peso">Cancelar</button>
-        <button type="button" class="boton boton-primario" id="boton-guardar-peso">Agregar</button>
       </div>
     </div>
   </div>
@@ -289,11 +363,12 @@
   <script src="../js/sha256.js"></script>
   <script src="../js/db.js"></script>
   <script src="../js/auth.js"></script>
+  <script src="../js/catalogo-inicial.js"></script>
+  <script src="../js/demo.js"></script>
+  <script src="../js/shell.js"></script>
   <script src="../js/pin.js"></script>
   <script src="../js/impresora-ble.js"></script>
-  <script src="../js/catalogo-inicial.js"></script>
   <script src="../js/venta.js"></script>
-  <script src="../js/aviso-respaldo.js"></script>
   <script src="../js/registrar-sw.js"></script>
 </body>
 </html>
