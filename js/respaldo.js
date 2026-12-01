@@ -193,7 +193,7 @@ async function exportarRespaldo() {
 
   URL.revokeObjectURL(url);
 
-  localStorage.setItem('ventpro_ultimo_respaldo', String(Date.now()));
+  localStorage.setItem('carniceria_ultimo_respaldo', String(Date.now()));
 }
 
 function nombreFechaHoy() {

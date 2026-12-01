@@ -10,7 +10,7 @@
  * `crypto.getRandomValues` sí funciona siempre, por eso se sigue usando.
  */
 
-const SESSION_KEY = 'ventpro_sesion';
+const SESSION_KEY = 'carniceria_sesion';
 // Se usa localStorage (no sessionStorage): en un "Add to Home Screen" de iOS,
 // el sistema puede cerrar el proceso de la app en segundo plano para ahorrar
 // memoria, y sessionStorage se pierde con eso — obligando a iniciar sesión

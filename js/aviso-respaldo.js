@@ -8,7 +8,7 @@
 (() => {
   const DIAS_LIMITE = 7;
   const UN_DIA_MS = 24 * 60 * 60 * 1000;
-  const CLAVE_OCULTO = 'ventpro_aviso_respaldo_franja_oculto_hasta';
+  const CLAVE_OCULTO = 'carniceria_aviso_respaldo_franja_oculto_hasta';
 
   function leer(clave) {
     try {
@@ -19,7 +19,7 @@
   }
 
   function motivo() {
-    const ultimo = leer('ventpro_ultimo_respaldo');
+    const ultimo = leer('carniceria_ultimo_respaldo');
     if (!ultimo) return 'Aún no hay respaldo de tus datos.';
     const dias = Math.floor((Date.now() - Number(ultimo)) / UN_DIA_MS);
     return dias >= DIAS_LIMITE ? `Último respaldo hace ${dias} días.` : null;

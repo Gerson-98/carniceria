@@ -1,4 +1,4 @@
-const CACHE_NAME = 'carniceria-v2';
+const CACHE_NAME = 'carniceria-v3';
 
 const ARCHIVOS_ESTATICOS = [
   './',

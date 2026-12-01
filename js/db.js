@@ -3,7 +3,7 @@
  * Un solo módulo controla el esquema; todas las páginas importan de aquí.
  */
 
-const DB_NAME = 'VentProDB';
+const DB_NAME = 'CarniceriaDB';
 const DB_VERSION = 6;
 
 const STORES = {
